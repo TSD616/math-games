@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>水果小卖部 · 看图列式</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(165deg, #ffe9c7 0%, #ffd1dc 45%, #cdeac0 100%);
+    color: #4a2f18; user-select: none; overflow-x: hidden;
+  }
+  .screen { display: none; min-height: 100vh; flex-direction: column; }
+  .screen.on { display: flex; }
+
+  /* ---------- 通用按钮 ---------- */
+  .btn {
+    border: none; border-radius: 18px; padding: 14px 34px; font-size: 22px; font-weight: 800;
+    cursor: pointer; color: #fff; font-family: inherit;
+    background: linear-gradient(#ffb347, #ff7f2a); box-shadow: 0 5px 0 #d95f00;
+    transition: transform .08s;
+  }
+  .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #d95f00; }
+  .btn.green { background: linear-gradient(#8fd66f, #4caf50); box-shadow: 0 5px 0 #33702f; }
+  .btn.green:active { box-shadow: 0 1px 0 #33702f; }
+
+  /* ---------- 开场 ---------- */
+  #screen-start { align-items: center; justify-content: center; text-align: center; padding: 24px; position: relative; overflow: hidden; }
+  .shop-sign {
+    font-size: 40px; font-weight: 900; color: #e2543e; letter-spacing: 4px;
+    text-shadow: 3px 3px 0 #fff, 6px 6px 0 rgba(0,0,0,.08);
+    animation: swing 2.4s ease-in-out infinite; z-index: 2;
+  }
+  @keyframes swing { 0%,100% { transform: rotate(-3deg);} 50% { transform: rotate(3deg);} }
+  .shop-stand {
+    margin: 18px auto; width: 260px; background: #fff; border-radius: 20px;
+    border: 4px solid #ffb26b; padding: 14px 10px 8px; font-size: 34px; line-height: 1.35;
+    box-shadow: 0 8px 0 rgba(0,0,0,.08); z-index: 2; animation: popIn .6s ease-out;
+  }
+  .awning { height: 18px; border-radius: 12px 12px 0 0; margin: -14px -10px 8px;
+    background: repeating-linear-gradient(90deg, #ff6f61 0 22px, #fff 22px 44px); }
+  @keyframes popIn { from { transform: scale(.4); opacity: 0;} to { transform: scale(1); opacity: 1;} }
+  .rain-fruit { position: absolute; top: -60px; font-size: 34px; animation: fall linear infinite; z-index: 1; pointer-events: none; }
+  #screen-start .btn { position: relative; z-index: 2; }
+  @keyframes fall { to { transform: translateY(115vh) rotate(300deg); } }
+  .start-tip { margin: 14px 0 22px; font-size: 17px; color: #7a5a3a; line-height: 1.8; z-index: 2; background: rgba(255,255,255,.6); padding: 8px 18px; border-radius: 14px; }
+
+  /* ---------- 游戏页 ---------- */
+  #hud {
+    display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+    background: rgba(255,255,255,.8); box-shadow: 0 2px 8px rgba(0,0,0,.08);
+    position: sticky; top: 0; z-index: 10; font-weight: 800; font-size: 15px; flex-wrap: wrap;
+  }
+  .hud-chip { background: #fff3df; border-radius: 12px; padding: 5px 10px; border: 2px solid #ffd9a0; }
+  #hud-level { color: #e2543e; }
+  #hud-stars { margin-left: auto; color: #f5a300; font-size: 17px; }
+
+  #play { flex: 1; display: flex; flex-direction: column; max-width: 560px; width: 100%; margin: 0 auto; padding: 10px 14px 20px; }
+  #q-text {
+    text-align: center; font-size: 21px; font-weight: 800; margin: 8px 0 10px;
+    background: #fff; border-radius: 16px; padding: 10px 14px; border: 3px solid #ffcf8f;
+    box-shadow: 0 3px 0 rgba(0,0,0,.06); line-height: 1.5;
+  }
+  #scene {
+    background: linear-gradient(#fffdf5, #fff4e0); border-radius: 20px; border: 4px solid #ffc98a;
+    min-height: 190px; padding: 14px 10px; display: flex; align-items: stretch; justify-content: center;
+    gap: 10px; flex-wrap: wrap; box-shadow: inset 0 0 30px rgba(255,190,110,.25);
+  }
+  .pile { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; position: relative; padding: 4px 6px; }
+  .pile-label { font-size: 14px; font-weight: 800; color: #a06a2c; background: rgba(255,255,255,.85); border-radius: 10px; padding: 2px 8px; margin-top: 6px; }
+  .fruit-grid { display: flex; flex-wrap: wrap; justify-content: center; max-width: 200px; gap: 1px; }
+  .fr { font-size: 26px; cursor: pointer; transition: transform .15s; position: relative; line-height: 1.15; }
+  .fr.counted { transform: scale(.8); filter: saturate(.4) opacity(.55); }
+  .fr.gone .em { filter: grayscale(1); opacity: .35; display: inline-block; }
+  .fr.gone .x { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #e2543e; font-size: 20px; font-weight: 900; }
+  .fr.pop { animation: pop .3s ease-out; }
+  @keyframes pop { 50% { transform: scale(1.4);} }
+  .crate {
+    background: linear-gradient(#c98d4e, #a86a2e); border-radius: 12px; padding: 10px 14px 8px;
+    display: flex; align-items: center; gap: 8px; border-bottom: 6px solid #8a5520;
+  }
+  .crate .fruits { font-size: 26px; letter-spacing: -2px; }
+  .crate .num {
+    background: #fff; color: #d1543a; font-weight: 900; font-size: 24px; border-radius: 10px;
+    min-width: 44px; text-align: center; padding: 2px 8px; border: 3px dashed #d1543a;
+  }
+  .op-sign { align-self: center; font-size: 36px; font-weight: 900; color: #e2543e; text-shadow: 2px 2px 0 #fff; }
+  .fly { position: absolute; font-size: 26px; animation: flyAway 1s ease-in forwards; z-index: 5; pointer-events: none; }
+  @keyframes flyAway { to { transform: translate(90px, -130px) rotate(40deg); opacity: 0; } }
+
+  #formula {
+    text-align: center; font-size: 30px; font-weight: 900; margin: 12px 0 4px; letter-spacing: 2px;
+    color: #4a2f18; min-height: 44px;
+  }
+  #formula .blank { display: inline-block; min-width: 62px; border-bottom: 4px solid #e2543e; color: #e2543e; padding: 0 6px; }
+  #hint { text-align: center; min-height: 26px; font-size: 17px; font-weight: 700; color: #e2543e; margin: 2px 0 6px; }
+
+  #pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .key {
+    border: none; border-radius: 16px; font-size: 28px; font-weight: 900; padding: 14px 0;
+    background: #fff; color: #4a2f18; box-shadow: 0 4px 0 #d9c3a3; cursor: pointer; font-family: inherit;
+  }
+  .key:active { transform: translateY(3px); box-shadow: 0 1px 0 #d9c3a3; }
+  .key.ok { background: linear-gradient(#8fd66f, #4caf50); color: #fff; box-shadow: 0 4px 0 #33702f; font-size: 24px; }
+  .key.del { background: linear-gradient(#ffb3a7, #ff8a75); color: #7a1f10; box-shadow: 0 4px 0 #d95f45; font-size: 24px; }
+
+  .shake { animation: shake .45s; }
+  @keyframes shake { 0%,100%{transform:translateX(0);} 20%{transform:translateX(-10px);} 40%{transform:translateX(10px);} 60%{transform:translateX(-7px);} 80%{transform:translateX(7px);} }
+
+  /* 升级提示 */
+  #toast {
+    position: fixed; top: 38%; left: 50%; transform: translate(-50%,-50%) scale(0);
+    background: linear-gradient(#ffe27a, #ffb347); color: #7a4400; font-size: 28px; font-weight: 900;
+    padding: 20px 36px; border-radius: 24px; border: 4px solid #fff; z-index: 60;
+    box-shadow: 0 10px 30px rgba(0,0,0,.25); transition: transform .25s; text-align: center; pointer-events: none;
+  }
+  #toast.show { transform: translate(-50%,-50%) scale(1); }
+
+  /* 撒花 */
+  .confetti { position: fixed; top: -20px; z-index: 50; pointer-events: none; animation: confettiFall linear forwards; }
+  @keyframes confettiFall { to { transform: translateY(110vh) rotate(720deg); opacity: .8; } }
+  .bloom { position: fixed; z-index: 55; pointer-events: none; font-size: 30px; animation: bloomUp 1.1s ease-out forwards; }
+  @keyframes bloomUp { 0%{ transform: translateY(0) scale(.4); opacity: 1;} 100%{ transform: translateY(-140px) scale(1.3); opacity: 0;} }
+
+  /* ---------- 结算页 ---------- */
+  #screen-result { align-items: center; justify-content: center; text-align: center; padding: 24px; }
+  .result-card {
+    background: #fff; border-radius: 24px; padding: 26px 22px; max-width: 420px; width: 100%;
+    border: 4px solid #ffb26b; box-shadow: 0 10px 0 rgba(0,0,0,.08); animation: popIn .5s ease-out;
+  }
+  .result-card h1 { margin: 0 0 4px; font-size: 30px; color: #e2543e; }
+  .medal { font-size: 64px; animation: swing 2s ease-in-out infinite; }
+  .r-row { display: flex; justify-content: space-between; font-size: 19px; font-weight: 700; padding: 8px 6px; border-bottom: 2px dashed #ffe0b8; }
+  .r-row span:last-child { color: #d1543a; }
+  #share-line {
+    margin: 14px 0; background: #fff8ec; border: 2px dashed #ffb26b; border-radius: 14px;
+    padding: 10px 12px; font-size: 16px; line-height: 1.7; color: #7a5a3a;
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ 开场页 ============ -->
+<div class="screen on" id="screen-start">
+  <div class="shop-sign">🍉 水果小卖部 🍉</div>
+  <div class="shop-stand">
+    <div class="awning"></div>
+    🍎 🍐 🍊 🍋<br>🍇 🍓 🍑 🍒
+  </div>
+  <div class="start-tip">
+    看图数一数，列出算式算一算！<br>
+    一共 20 道题，每答对 5 题升一级 ⭐<br>
+    点一下水果可以做记号，帮你数数哦
+  </div>
+  <button class="btn" id="btn-start">🚀 开始游戏</button>
+</div>
+
+<!-- ============ 游戏页 ============ -->
+<div class="screen" id="screen-game">
+  <div id="hud">
+    <span class="hud-chip" id="hud-level">Lv.1</span>
+    <span class="hud-chip" id="hud-prog">第 1 / 20 题</span>
+    <span class="hud-chip" id="hud-time">⏱ 0:00</span>
+    <span id="hud-stars">⭐0</span>
+  </div>
+  <div id="play">
+    <div id="q-text"></div>
+    <div id="scene"></div>
+    <div id="formula"></div>
+    <div id="hint"></div>
+    <div id="pad">
+      <button class="key" data-k="1">1</button>
+      <button class="key" data-k="2">2</button>
+      <button class="key" data-k="3">3</button>
+      <button class="key" data-k="4">4</button>
+      <button class="key" data-k="5">5</button>
+      <button class="key" data-k="6">6</button>
+      <button class="key" data-k="7">7</button>
+      <button class="key" data-k="8">8</button>
+      <button class="key" data-k="9">9</button>
+      <button class="key del" data-k="del">删</button>
+      <button class="key" data-k="0">0</button>
+      <button class="key ok" data-k="ok">✔ 确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 结算页 ============ -->
+<div class="screen" id="screen-result">
+  <div class="result-card">
+    <div class="medal" id="r-medal">🏆</div>
+    <h1 id="r-title">口算小达人</h1>
+    <div class="r-row"><span>✅ 一次答对</span><span id="r-correct">0 / 20</span></div>
+    <div class="r-row"><span>⭐ 最高等级</span><span id="r-level">Lv.1</span></div>
+    <div class="r-row"><span>⏱ 总用时</span><span id="r-time">0:00</span></div>
+    <div id="share-line"></div>
+    <button class="btn green" id="btn-again">🔁 再玩一次</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ================= 音效（WebAudio，离线可用） ================= */
+  var AC = null;
+  function audio() {
+    if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+    if (AC && AC.state === "suspended") AC.resume();
+    return AC;
+  }
+  function tone(freq, t0, dur, type, vol) {
+    var ac = audio(); if (!ac) return;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    var t = ac.currentTime + t0;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.25, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function sndCorrect() { tone(523, 0, .18); tone(659, .12, .18); tone(784, .24, .3); }
+  function sndWrong() { tone(220, 0, .25, "triangle", .18); tone(185, .18, .3, "triangle", .14); }
+  function sndClick() { tone(880, 0, .07, "square", .08); }
+  function sndLevel() { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * .1, .22); }); }
+  function sndPop() { tone(1200, 0, .06, "square", .06); }
+
+  /* ================= 工具 ================= */
+  function rnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  function pick(arr) { return arr[rnd(0, arr.length - 1)]; }
+  var FRUITS = ["🍎", "🍐", "🍊", "🍋", "🍉", "🍇", "🍓", "🍑", "🍒", "🥭"];
+  var TOTAL = 20;
+
+  /* ================= 题目生成（保证答案正确、非负、在范围内） =================
+     type: add(两堆求和) | sub(去掉求剩) | add3(连加) | sub2(连减)
+     每题: { type, nums:[...], answer, fruit, text }                     */
+  function levelMax(lv) { return lv <= 2 ? 20 : lv <= 4 ? 50 : 100; }
+
+  function genQuestion(lv) {
+    var max = levelMax(lv);
+    var types = lv === 1 ? ["add", "sub"]
+              : lv === 2 ? ["add", "sub", "add3"]
+              : ["add", "sub", "add3", "sub2"];
+    var type = pick(types);
+    var fruit = pick(FRUITS), a, b, c;
+
+    if (type === "add") {
+      a = rnd(2, max - 2); b = rnd(2, max - a);
+      return { type: type, nums: [a, b], answer: a + b, fruit: fruit,
+        text: "左边有 " + a + " 个，右边有 " + b + " 个。<br>一共有多少个水果？" };
+    }
+    if (type === "add3") {
+      a = rnd(1, Math.max(1, max - 4)); b = rnd(1, Math.max(1, max - a - 1));
+      c = rnd(1, Math.max(1, max - a - b));
+      return { type: type, nums: [a, b, c], answer: a + b + c, fruit: fruit,
+        text: "三堆水果合在一起，<br>一共有多少个？" };
+    }
+    if (type === "sub") {
+      a = rnd(3, max); b = rnd(1, a - 1);
+      return { type: type, nums: [a, b], answer: a - b, fruit: fruit,
+        text: "篮子里原来有 " + a + " 个" + fruit + "，<br>拿走了 " + b + " 个，还剩几个？" };
+    }
+    /* sub2 */
+    a = rnd(5, max);
+    b = rnd(1, a - 3);
+    c = rnd(1, a - b - 1);
+    return { type: type, nums: [a, b, c], answer: a - b - c, fruit: fruit,
+      text: "原来有 " + a + " 个" + fruit + "，先吃掉 " + b + " 个，<br>又送走 " + c + " 个，还剩几个？" };
+  }
+
+  /* ================= 场景绘制 ================= */
+  var sceneEl = document.getElementById("scene");
+
+  function pileEl(count, fruit, goneCount, label) {
+    /* goneCount: 末尾 goneCount 个画成“被拿走”的样子 */
+    var pile = document.createElement("div");
+    pile.className = "pile";
+    if (count <= 12) {
+      var grid = document.createElement("div");
+      grid.className = "fruit-grid";
+      for (var i = 0; i < count; i++) {
+        var s = document.createElement("span");
+        if (goneCount && i >= count - goneCount) {
+          s.className = "fr gone";
+          s.innerHTML = '<span class="em">' + fruit + '</span><span class="x">✖</span>';
+        } else {
+          s.className = "fr";
+          s.textContent = fruit;
+          s.dataset.mark = "1";
+        }
+        grid.appendChild(s);
+      }
+      pile.appendChild(grid);
+    } else {
+      var crate = document.createElement("div");
+      crate.className = "crate";
+      var demo = "";
+      var shown = Math.min(4, count - (goneCount || 0));
+      for (var j = 0; j < shown; j++) demo += fruit;
+      crate.innerHTML = '<span class="fruits">' + demo + '</span><span class="num">' + count + '</span>';
+      if (goneCount && !label) {
+        var gl = document.createElement("div");
+        gl.style.cssText = "font-size:15px;font-weight:800;color:#e2543e;margin-top:4px;";
+        gl.textContent = "✖ 拿走 " + goneCount + " 个";
+        pile.appendChild(crate);
+        pile.appendChild(gl);
+      } else {
+        pile.appendChild(crate);
+      }
+    }
+    if (label) {
+      var lb = document.createElement("div");
+      lb.className = "pile-label";
+      lb.textContent = label;
+      pile.appendChild(lb);
+    }
+    return pile;
+  }
+
+  function opEl(txt) {
+    var d = document.createElement("div");
+    d.className = "op-sign";
+    d.textContent = txt;
+    return d;
+  }
+
+  function renderScene(q) {
+    sceneEl.innerHTML = "";
+    var f = q.fruit, n = q.nums;
+    if (q.type === "add") {
+      sceneEl.appendChild(pileEl(n[0], f, 0, n[0] + " 个"));
+      sceneEl.appendChild(opEl("＋"));
+      sceneEl.appendChild(pileEl(n[1], f, 0, n[1] + " 个"));
+    } else if (q.type === "add3") {
+      sceneEl.appendChild(pileEl(n[0], f, 0, n[0] + " 个"));
+      sceneEl.appendChild(opEl("＋"));
+      sceneEl.appendChild(pileEl(n[1], f, 0, n[1] + " 个"));
+      sceneEl.appendChild(opEl("＋"));
+      sceneEl.appendChild(pileEl(n[2], f, 0, n[2] + " 个"));
+    } else if (q.type === "sub") {
+      sceneEl.appendChild(pileEl(n[0], f, n[1], "原来 " + n[0] + " 个"));
+    } else { /* sub2 */
+      sceneEl.appendChild(pileEl(n[0], f, n[1], "先拿走 " + n[1] + " 个"));
+      sceneEl.appendChild(opEl("➡"));
+      sceneEl.appendChild(pileEl(n[0] - n[1], f, n[2], "又拿走 " + n[2] + " 个"));
+    }
+  }
+
+  function formulaHTML(q, filled) {
+    var n = q.nums;
+    var ans = filled === "" ? '<span class="blank">?</span>'
+                            : '<span class="blank">' + filled + '</span>';
+    if (q.type === "add")  return n[0] + " ＋ " + n[1] + " ＝ " + ans;
+    if (q.type === "add3") return n[0] + " ＋ " + n[1] + " ＋ " + n[2] + " ＝ " + ans;
+    if (q.type === "sub")  return n[0] + " － " + n[1] + " ＝ " + ans;
+    return n[0] + " － " + n[1] + " － " + n[2] + " ＝ " + ans;
+  }
+
+  /* ================= 游戏状态 ================= */
+  var state = {
+    idx: 0, correct: 0, firstTry: 0, stars: 0, level: 1,
+    q: null, input: "", locked: false, tried: false,
+    startTime: 0, timerId: null
+  };
+
+  var qText = document.getElementById("q-text"),
+      formulaEl = document.getElementById("formula"),
+      hintEl = document.getElementById("hint"),
+      hudLevel = document.getElementById("hud-level"),
+      hudProg = document.getElementById("hud-prog"),
+      hudStars = document.getElementById("hud-stars"),
+      hudTime = document.getElementById("hud-time"),
+      toast = document.getElementById("toast");
+
+  function fmtTime(ms) {
+    var s = Math.floor(ms / 1000);
+    return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2);
+  }
+
+  function showScreen(id) {
+    var ss = document.querySelectorAll(".screen");
+    for (var i = 0; i < ss.length; i++) ss[i].classList.remove("on");
+    document.getElementById(id).classList.add("on");
+  }
+
+  function updateHUD() {
+    hudLevel.textContent = "Lv." + state.level;
+    hudProg.textContent = "第 " + (state.idx + 1) + " / " + TOTAL + " 题";
+    hudStars.textContent = "⭐" + state.stars;
+  }
+
+  function nextQuestion() {
+    state.q = genQuestion(state.level);
+    state.input = ""; state.locked = false; state.tried = false;
+    qText.innerHTML = state.q.text;
+    renderScene(state.q);
+    formulaEl.innerHTML = formulaHTML(state.q, "");
+    hintEl.textContent = "";
+    updateHUD();
+  }
+
+  /* ---------- 特效 ---------- */
+  function confetti() {
+    var emo = ["🎉", "⭐", "🌟", "✨", "🎊", "💖"];
+    for (var i = 0; i < 26; i++) {
+      var c = document.createElement("div");
+      c.className = "confetti";
+      c.textContent = pick(emo);
+      c.style.left = Math.random() * 100 + "vw";
+      c.style.fontSize = rnd(16, 34) + "px";
+      c.style.animationDuration = (1.4 + Math.random() * 1.2) + "s";
+      document.body.appendChild(c);
+      (function (el) { setTimeout(function () { el.remove(); }, 2800); })(c);
+    }
+  }
+  function bloom() {
+    var flowers = ["🌸", "🌺", "🌼", "💮"];
+    var rect = sceneEl.getBoundingClientRect();
+    for (var i = 0; i < 6; i++) {
+      var b = document.createElement("div");
+      b.className = "bloom";
+      b.textContent = pick(flowers);
+      b.style.left = (rect.left + Math.random() * rect.width) + "px";
+      b.style.top = (rect.top + rect.height * 0.4) + "px";
+      document.body.appendChild(b);
+      (function (el) { setTimeout(function () { el.remove(); }, 1200); })(b);
+    }
+  }
+  function flyAway(goneEls) {
+    goneEls.forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      var f = document.createElement("div");
+      f.className = "fly";
+      f.textContent = el.textContent;
+      f.style.left = r.left + "px";
+      f.style.top = r.top + "px";
+      document.body.appendChild(f);
+      setTimeout(function () { f.remove(); }, 1100);
+    });
+  }
+  function showToast(html) {
+    toast.innerHTML = html;
+    toast.classList.add("show");
+    setTimeout(function () { toast.classList.remove("show"); }, 1600);
+  }
+
+  /* ---------- 答题判定 ---------- */
+  function submit() {
+    if (state.locked || state.input === "") return;
+    var val = parseInt(state.input, 10);
+    if (val === state.q.answer) {
+      state.locked = true;
+      state.correct++;
+      state.stars++;
+      if (!state.tried) state.firstTry++;
+      sndCorrect(); bloom(); confetti();
+      var goners = sceneEl.querySelectorAll(".fr.gone .em");
+      if (goners.length) flyAway(Array.prototype.slice.call(goners));
+      hintEl.style.color = "#2e7d32";
+      hintEl.textContent = pick(["太棒了！🎉", "答对啦，真厉害！👏", "完全正确！🌟", "你是个小天才！💪"]);
+      formulaEl.innerHTML = formulaHTML(state.q, state.input);
+      /* 升级检查：每 5 题 */
+      var newLevel = Math.floor(state.correct / 5) + 1;
+      state.idx++;
+      updateHUD();
+      setTimeout(function () {
+        hintEl.style.color = "#e2543e";
+        if (state.idx >= TOTAL) { finish(); return; }
+        if (newLevel > state.level) {
+          state.level = newLevel;
+          sndLevel();
+          showToast("🎊 升级啦！Lv." + newLevel + "<br><span style='font-size:16px'>数字变大了，继续加油！</span>");
+          updateHUD();
+          setTimeout(nextQuestion, 1700);
+        } else {
+          nextQuestion();
+        }
+      }, 1200);
+    } else {
+      state.tried = true;
+      sndWrong();
+      formulaEl.classList.remove("shake");
+      sceneEl.classList.remove("shake");
+      void sceneEl.offsetWidth;
+      formulaEl.classList.add("shake");
+      sceneEl.classList.add("shake");
+      hintEl.textContent = val < state.q.answer
+        ? "再想想，答案比 " + val + " 要大哦 💪"
+        : "再想想，答案比 " + val + " 要小哦 💪";
+      state.input = "";
+      formulaEl.innerHTML = formulaHTML(state.q, "");
+    }
+  }
+
+  function finish() {
+    clearInterval(state.timerId);
+    var ms = Date.now() - state.startTime;
+    var t = fmtTime(ms);
+    var fc = state.firstTry;
+    var title, medal;
+    if (fc >= 18)      { title = "口算小达人"; medal = "🏆"; }
+    else if (fc >= 14) { title = "计算小能手"; medal = "🥇"; }
+    else if (fc >= 10) { title = "数学小星星"; medal = "🌟"; }
+    else               { title = "进步小勇士"; medal = "💪"; }
+    document.getElementById("r-medal").textContent = medal;
+    document.getElementById("r-title").textContent = title;
+    document.getElementById("r-correct").textContent = fc + " / " + TOTAL;
+    document.getElementById("r-level").textContent = "Lv." + state.level;
+    document.getElementById("r-time").textContent = t;
+    document.getElementById("share-line").textContent =
+      "📣 我在《水果小卖部》一次答对 " + fc + " 道题（共20题），用时 " + t +
+      "，升到 Lv." + state.level + "，获得称号「" + title + "」！快来挑战我吧～";
+    showScreen("screen-result");
+    confetti(); sndLevel();
+  }
+
+  /* ================= 事件绑定 ================= */
+  document.getElementById("pad").addEventListener("click", function (e) {
+    var b = e.target.closest(".key");
+    if (!b || state.locked) return;
+    var k = b.dataset.k;
+    sndClick();
+    if (k === "del") {
+      state.input = state.input.slice(0, -1);
+    } else if (k === "ok") {
+      submit(); return;
+    } else {
+      if (state.input.length >= 3) return;
+      if (state.input === "0") state.input = k;
+      else state.input += k;
+    }
+    formulaEl.innerHTML = formulaHTML(state.q, state.input);
+  });
+
+  /* 点水果做记号（辅助数数） */
+  sceneEl.addEventListener("click", function (e) {
+    var fr = e.target.closest(".fr");
+    if (!fr || !fr.dataset.mark || fr.classList.contains("gone")) return;
+    sndPop();
+    fr.classList.toggle("counted");
+    fr.classList.remove("pop");
+    void fr.offsetWidth;
+    fr.classList.add("pop");
+  });
+
+  function startGame() {
+    state.idx = 0; state.correct = 0; state.firstTry = 0;
+    state.stars = 0; state.level = 1; state.startTime = Date.now();
+    clearInterval(state.timerId);
+    state.timerId = setInterval(function () {
+      hudTime.textContent = "⏱ " + fmtTime(Date.now() - state.startTime);
+    }, 1000);
+    hudTime.textContent = "⏱ 0:00";
+    showScreen("screen-game");
+    nextQuestion();
+  }
+
+  document.getElementById("btn-start").addEventListener("click", function () {
+    audio(); sndClick(); startGame();
+  });
+  document.getElementById("btn-again").addEventListener("click", function () {
+    audio(); sndClick(); startGame();
+  });
+
+  /* 开场水果雨 */
+  (function rain() {
+    var wrap = document.getElementById("screen-start");
+    for (var i = 0; i < 10; i++) {
+      var s = document.createElement("span");
+      s.className = "rain-fruit";
+      s.textContent = pick(FRUITS);
+      s.style.left = Math.random() * 92 + "vw";
+      s.style.animationDuration = (3.5 + Math.random() * 3) + "s";
+      s.style.animationDelay = (Math.random() * 4) + "s";
+      wrap.appendChild(s);
+    }
+  })();
+
+  /* 供自动化自检调用（不影响游戏） */
+  window.__test = { genQuestion: genQuestion, levelMax: levelMax, TOTAL: TOTAL };
+})();
+</script>
+</body>
+</html>

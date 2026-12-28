@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数学冒险岛 · 浅奥挑战</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: linear-gradient(160deg, #d7c9ff 0%, #bde0fe 55%, #ffe5ec 100%);
+    min-height: 100vh; user-select: none; color: #333;
+  }
+  header {
+    display: flex; align-items: center; gap: 12px; padding: 10px 16px;
+    background: rgba(255,255,255,.75); backdrop-filter: blur(4px);
+    position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 8px rgba(0,0,0,.08);
+  }
+  header .logo { font-size: 22px; font-weight: 800; color: #6a3ec9; }
+  header .stars { margin-left: auto; font-size: 20px; font-weight: 700; color: #e8a200; }
+  #app { max-width: 980px; margin: 0 auto; padding: 14px; }
+
+  .map-title { text-align: center; margin: 10px 0 18px; }
+  .map-title h1 { margin: 0; font-size: 30px; color: #6a3ec9; text-shadow: 2px 2px 0 #fff; }
+  .map-title p { margin: 6px 0 0; color: #555; }
+  .level-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+  .lv-card {
+    background: #fff; border-radius: 18px; padding: 16px 10px; text-align: center;
+    cursor: pointer; box-shadow: 0 4px 0 #d8d8d8; transition: transform .15s;
+    border: 3px solid #fff;
+  }
+  .lv-card:hover { transform: translateY(-4px) scale(1.03); border-color: #b388ff; }
+  .lv-card .ic { font-size: 40px; }
+  .lv-card .nm { font-weight: 700; margin-top: 6px; font-size: 15px; }
+  .lv-card .st { color: #f5b301; font-size: 15px; min-height: 20px; letter-spacing: 2px; }
+  .lv-card.done { background: #f3edff; }
+
+  .stage-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .stage-head h2 { margin: 0; font-size: 22px; color: #6a3ec9; flex: 1; min-width: 200px; }
+  .btn {
+    border: none; border-radius: 14px; padding: 10px 18px; font-size: 17px; font-weight: 700;
+    cursor: pointer; background: linear-gradient(#ffd54f, #ffb300); color: #5d3f00;
+    box-shadow: 0 4px 0 #c68a00; transition: transform .1s;
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #c68a00; }
+  .btn.blue { background: linear-gradient(#4fc3f7, #039be5); color: #fff; box-shadow: 0 4px 0 #0277bd; }
+  .btn.blue:active { box-shadow: 0 1px 0 #0277bd; }
+  .btn.green { background: linear-gradient(#81c784, #43a047); color: #fff; box-shadow: 0 4px 0 #2e7d32; }
+  .btn.green:active { box-shadow: 0 1px 0 #2e7d32; }
+  .btn.purple { background: linear-gradient(#b388ff, #7c4dff); color: #fff; box-shadow: 0 4px 0 #5e35b1; }
+  .btn.purple:active { box-shadow: 0 1px 0 #5e35b1; }
+
+  .qcard {
+    background: rgba(255,255,255,.92); border-radius: 20px; padding: 18px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.08); margin-bottom: 14px;
+  }
+  .qt { font-size: 21px; font-weight: 700; margin-bottom: 12px; line-height: 1.6; }
+  .sub { color: #888; font-size: 15px; font-weight: 400; }
+  .aotag { display: inline-block; background: #7c4dff; color: #fff; font-size: 13px; border-radius: 8px; padding: 2px 8px; vertical-align: middle; margin-right: 6px; }
+
+  .tiles { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 10px; }
+  .tile {
+    min-width: 62px; height: 62px; padding: 0 14px; border-radius: 16px; font-size: 27px; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    background: linear-gradient(#fff, #ede7f6); border: 3px solid #9575cd; color: #4a148c;
+    box-shadow: 0 4px 0 #b39ddb; transition: transform .1s;
+  }
+  .tile:active { transform: scale(.92); }
+  .tile.used { opacity: .25; pointer-events: none; }
+
+  .slot {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 58px; height: 58px; padding: 0 8px; margin: 0 4px; border-radius: 14px;
+    border: 3px dashed #ff8a65; background: #fffbe7; font-size: 27px; font-weight: 800; color: #e65100;
+    vertical-align: middle; cursor: pointer;
+  }
+  .slot.active { border-color: #ff5722; background: #fff3e0; animation: pulse 1s infinite; }
+  .slot.filled { border: 3px solid #66bb6a; background: #e8f5e9; animation: none; }
+  @keyframes pulse { 50% { transform: scale(1.08); } }
+
+  .shake { animation: shake .4s; }
+  @keyframes shake { 20%,60% { transform: translateX(-8px);} 40%,80% { transform: translateX(8px);} }
+  .pop { animation: pop .35s; }
+  @keyframes pop { 50% { transform: scale(1.35); } }
+
+  .pad-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 8px; }
+  .pad-display {
+    min-width: 150px; height: 64px; border-radius: 16px; background: #263238; color: #76ff03;
+    font-size: 36px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+    letter-spacing: 4px; padding: 0 18px;
+  }
+  .pad { display: grid; grid-template-columns: repeat(3, 72px); gap: 10px; }
+  .pad button {
+    height: 56px; border: none; border-radius: 14px; font-size: 24px; font-weight: 800; cursor: pointer;
+    background: linear-gradient(#fff,#ede7f6); color: #4a148c; box-shadow: 0 3px 0 #b39ddb;
+  }
+  .pad button:active { transform: translateY(2px); box-shadow: none; }
+  .pad .ok { background: linear-gradient(#81c784,#43a047); color: #fff; box-shadow: 0 3px 0 #2e7d32; }
+  .pad .del { background: linear-gradient(#ff8a80,#e53935); color: #fff; box-shadow: 0 3px 0 #b71c1c; }
+
+  .train-row { display: flex; align-items: flex-end; gap: 4px; overflow-x: auto; padding: 20px 6px 10px; }
+  .engine { font-size: 52px; animation: bob 1.2s infinite ease-in-out; }
+  @keyframes bob { 50% { transform: translateY(-6px); } }
+  .car {
+    min-width: 64px; height: 74px; border-radius: 12px 12px 6px 6px; position: relative;
+    display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 800;
+    color: #fff; box-shadow: inset 0 -6px 0 rgba(0,0,0,.15);
+  }
+  .car::before, .car::after {
+    content: ''; position: absolute; bottom: -12px; width: 18px; height: 18px; border-radius: 50%;
+    background: #37474f; border: 3px solid #78909c;
+  }
+  .car::before { left: 6px; } .car::after { right: 6px; }
+  .car.blank { background: #fff !important; border: 3px dashed #ff8a65; color: #e65100; }
+  .car.blank.active { animation: pulse 1s infinite; border-color: #ff5722; }
+  .train-go { animation: trainGo 2s forwards ease-in; }
+  @keyframes trainGo { to { transform: translateX(110%); } }
+
+  .vs-row { display: flex; align-items: center; justify-content: center; gap: 18px; font-size: 38px; font-weight: 800; flex-wrap: wrap; }
+  .fish-box { background: #ede7f6; border: 3px solid #9575cd; border-radius: 18px; padding: 12px 22px; color: #4a148c; }
+  .croc { font-size: 64px; transition: transform .3s; }
+  .croc.left { transform: rotate(-15deg) scaleX(-1); }
+  .croc.right { transform: rotate(-15deg); }
+  .cmp-btns { display: flex; gap: 16px; justify-content: center; margin-top: 16px; }
+  .cmp-btns .tile { min-width: 84px; height: 70px; font-size: 36px; }
+
+  .ribbon { display: flex; height: 46px; border-radius: 10px; overflow: hidden; border: 3px solid #ad1457; margin: 14px auto; max-width: 720px; }
+  .ribbon .seg { flex: 1; background: linear-gradient(#f48fb1,#ec407a); border-right: 1px dashed #fff; transition: all .5s; }
+  .ribbon .seg.cut { background: #eceff1; opacity: .35; transform: translateY(6px); }
+  .cutline { position: absolute; top: -8px; bottom: -8px; width: 0; border-left: 4px dashed #b71c1c; animation: pop .4s; }
+
+  .kids-row { font-size: 40px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; padding: 10px; align-items: center; }
+  .kids-row span { display: inline-block; transition: all .6s; }
+  .kids-row .me { animation: pulse 1.2s infinite; position: relative; }
+  .pencil-row { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; min-height: 60px; padding: 8px; }
+  .pencil { font-size: 38px; cursor: pointer; transition: all .5s; display: inline-block; }
+  .pencil:hover { transform: translateY(-6px) rotate(-10deg); }
+  .pencil.moving { transform: translateY(-20px) scale(1.3) rotate(20deg); opacity: .3; }
+
+  .abacus { display: flex; gap: 60px; justify-content: center; align-items: flex-end; padding: 10px; }
+  .rod-col { display: flex; flex-direction: column; align-items: center; }
+  .rod { width: 10px; height: 190px; background: #78909c; border-radius: 5px; position: relative; display: flex; flex-direction: column-reverse; align-items: center; justify-content: flex-start; padding-bottom: 6px; }
+  .bead { width: 46px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe082, #fb8c00); border: 2px solid #e65100; margin-top: 2px; cursor: pointer; transition: all .4s; }
+  .bead.off { transform: translateX(70px) rotate(90deg); opacity: 0; }
+  .rod-base { width: 90px; height: 14px; background: #5d4037; border-radius: 4px; }
+  .rod-label { margin-top: 6px; font-weight: 800; font-size: 18px; color: #5d4037; }
+
+  .cards { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; padding: 12px; }
+  .jk-card {
+    width: 70px; height: 96px; border-radius: 12px; cursor: pointer; position: relative;
+    background: linear-gradient(#fff8e1,#ffecb3); border: 3px solid #8d6e63;
+    display: flex; align-items: center; justify-content: center; font-size: 38px; font-weight: 800; color: #4e342e;
+    box-shadow: 0 4px 0 #bcaaa4; transition: all .4s;
+  }
+  .jk-card:hover { transform: translateY(-6px); }
+  .jk-card.picked { background: linear-gradient(#c8e6c9,#a5d6a7); border-color: #2e7d32; transform: translateY(-8px) scale(1.1); }
+  .jk-card.gone { transform: translateY(-60px) rotate(-25deg); opacity: 0; pointer-events: none; }
+  .jk-card .ord { position: absolute; top: -10px; right: -8px; background: #ef5350; color: #fff; border-radius: 50%; width: 26px; height: 26px; font-size: 14px; display: none; align-items: center; justify-content: center; }
+  .jk-card.showord .ord { display: flex; }
+
+  .teams { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+  .team { background: #fff; border-radius: 16px; border: 4px solid #90caf9; padding: 10px; width: 320px; min-height: 200px; }
+  .team h3 { margin: 0 0 6px; text-align: center; color: #1565c0; }
+  .team .cnt { text-align: center; font-size: 26px; font-weight: 800; color: #e65100; }
+  .team .kids { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; font-size: 26px; padding: 6px; }
+  .team .kids span { cursor: pointer; transition: transform .2s; display: inline-block; }
+  .team .kids span:hover { transform: scale(1.3); }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+    background: rgba(38,50,56,.92); color: #fff; padding: 12px 24px; border-radius: 30px;
+    font-size: 18px; font-weight: 700; z-index: 99; opacity: 0; transition: opacity .3s; pointer-events: none;
+    max-width: 90vw; text-align: center;
+  }
+  #toast.show { opacity: 1; }
+
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 100; }
+  .win-card {
+    background: #fff; border-radius: 26px; padding: 30px 40px; text-align: center;
+    box-shadow: 0 10px 40px rgba(0,0,0,.3); animation: pop .4s; max-width: 90vw;
+  }
+  .win-card h2 { color: #6a3ec9; margin: 0 0 8px; font-size: 30px; }
+  .win-stars { font-size: 54px; letter-spacing: 8px; }
+  .win-stars .on { color: #ffc107; display: inline-block; animation: starpop .5s backwards; }
+  .win-stars .off { color: #e0e0e0; }
+  @keyframes starpop { from { transform: scale(0) rotate(-180deg); } }
+  .confetti { position: fixed; top: -20px; width: 12px; height: 18px; z-index: 200; animation: fall linear forwards; border-radius: 3px; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+
+  .progress-wrap { height: 14px; background: #e0e0e0; border-radius: 7px; overflow: hidden; margin: 12px 0; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg,#b388ff,#7c4dff); border-radius: 7px; transition: width .5s; }
+  .center { text-align: center; }
+  .mt { margin-top: 14px; }
+  .eq { font-size: 30px; font-weight: 800; color: #37474f; display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+  .pat-row { display: flex; gap: 8px; justify-content: center; align-items: center; margin: 8px 0; flex-wrap: wrap; font-size: 30px; font-weight: 800; }
+  .pat-num { min-width: 56px; height: 56px; border-radius: 50%; background: #ede7f6; border: 3px solid #9575cd; color: #4a148c; display: inline-flex; align-items: center; justify-content: center; font-size: 24px; }
+  .pat-num.blank { background: #fffbe7; border: 3px dashed #ff8a65; color: #e65100; animation: pulse 1s infinite; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🏝️ 数学冒险岛</div>
+  <div style="color:#777;font-size:14px;">浅奥挑战篇 · 燃烧小脑瓜</div>
+  <div class="stars">⭐ <span id="totalStars">0</span> / 36</div>
+</header>
+<div id="app"></div>
+<div id="toast"></div>
+
+<script>
+/* ================= 基础工具 ================= */
+const app = document.getElementById('app');
+const toastEl = document.getElementById('toast');
+let mistakes = 0;
+let speakText = '';
+
+const store = {
+  get stars() { try { return JSON.parse(localStorage.getItem('mxao') || '{}'); } catch(e){ return {}; } },
+  set(level, s) { const o = this.stars; o[level] = Math.max(o[level]||0, s); localStorage.setItem('mxao', JSON.stringify(o)); }
+};
+function totalStars(){ return Object.values(store.stars).reduce((a,b)=>a+b,0); }
+function refreshHeader(){ document.getElementById('totalStars').textContent = totalStars(); }
+
+function toast(msg, ms=1800){
+  toastEl.textContent = msg; toastEl.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(()=>toastEl.classList.remove('show'), ms);
+}
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+let AC;
+function tone(f, d=0.15, type='sine', delay=0){
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0.18, AC.currentTime + delay);
+    g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + delay + d);
+    o.connect(g); g.connect(AC.destination);
+    o.start(AC.currentTime + delay); o.stop(AC.currentTime + delay + d + 0.02);
+  }catch(e){}
+}
+const sClick  = ()=>tone(660,.06,'square');
+const sPop    = ()=>{ tone(880,.08,'triangle'); tone(1320,.08,'triangle',.05); };
+const sRight  = ()=>{ tone(523,.12); tone(659,.12,'sine',.1); tone(784,.22,'sine',.2); };
+const sWrong  = ()=>{ tone(220,.18,'sawtooth'); tone(160,.22,'sawtooth',.1); };
+const sWin    = ()=>{ [523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.18,'triangle',i*.13)); };
+
+function speak(){
+  if(!('speechSynthesis' in window)) { toast('这个浏览器不支持朗读哦'); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(speakText);
+  u.lang = 'zh-CN'; u.rate = 0.9;
+  speechSynthesis.speak(u);
+}
+
+function confetti(n=60){
+  const colors = ['#f44336','#ff9800','#ffeb3b','#4caf50','#2196f3','#9c27b0','#e91e63'];
+  for(let i=0;i<n;i++){
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = Math.random()*100 + 'vw';
+    c.style.background = colors[i % colors.length];
+    c.style.animationDuration = (1.6 + Math.random()*1.6) + 's';
+    c.style.transform = 'rotate(' + Math.random()*360 + 'deg)';
+    document.body.appendChild(c);
+    setTimeout(()=>c.remove(), 3400);
+  }
+}
+
+function wrong(el, msg='再想一想，你可以的！💪'){
+  mistakes++; sWrong();
+  if(el){ el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+  toast(msg);
+}
+
+function finish(){
+  const s = mistakes === 0 ? 3 : (mistakes <= 2 ? 2 : 1);
+  store.set(currentLevel, s); refreshHeader();
+  sWin(); confetti(80);
+  const starsHtml = [1,2,3].map(i=>
+    `<span class="${i<=s?'on':'off'}" style="animation-delay:${i*0.25}s">★</span>`).join('');
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  ov.innerHTML = `
+    <div class="win-card">
+      <h2>${s===3 ? '太棒了！满分过关！🎉' : s===2 ? '很棒！过关啦！🎊' : '过关啦！继续加油！🌟'}</h2>
+      <div class="win-stars">${starsHtml}</div>
+      <p style="color:#777">${mistakes===0 ? '一次都没错，奥数小天才就是你！' : '错了 '+mistakes+' 次，再挑战一次可以拿更多星星哦！'}</p>
+      <div style="display:flex;gap:12px;justify-content:center;margin-top:14px;flex-wrap:wrap;">
+        <button class="btn blue" id="btnMap">🏝️ 回冒险地图</button>
+        ${currentLevel < LEVELS.length-1 ? '<button class="btn green" id="btnNext">下一关 ▶</button>' : '<button class="btn green" id="btnNext">🏆 查看总成绩</button>'}
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  ov.querySelector('#btnMap').onclick = ()=>{ ov.remove(); renderMap(); };
+  ov.querySelector('#btnNext').onclick = ()=>{ ov.remove(); currentLevel < LEVELS.length-1 ? startLevel(currentLevel+1) : renderMap(); };
+}
+
+function makePad(maxLen, onOk){
+  let cur = '';
+  const wrap = document.createElement('div');
+  wrap.className = 'pad-wrap';
+  wrap.innerHTML = `<div class="pad-display">?</div><div class="pad"></div>`;
+  const disp = wrap.querySelector('.pad-display');
+  const pad = wrap.querySelector('.pad');
+  ['1','2','3','4','5','6','7','8','9','⌫','0','✔'].forEach(k=>{
+    const b = document.createElement('button');
+    b.textContent = k;
+    if(k==='✔') b.className = 'ok';
+    if(k==='⌫') b.className = 'del';
+    b.onclick = ()=>{
+      sClick();
+      if(k==='⌫'){ cur = cur.slice(0,-1); }
+      else if(k==='✔'){ if(cur!==''){ const v = Number(cur); cur=''; disp.textContent='?'; onOk(v); } return; }
+      else if(cur.length < maxLen){ cur += k; }
+      disp.textContent = cur || '?';
+    };
+    pad.appendChild(b);
+  });
+  return wrap;
+}
+
+function makeTiles(nums, onPick){
+  const box = document.createElement('div');
+  box.className = 'tiles';
+  shuffle(nums.slice()).forEach(n=>{
+    const t = document.createElement('div');
+    t.className = 'tile'; t.innerHTML = n;
+    t.onclick = ()=>onPick(n, t);
+    box.appendChild(t);
+  });
+  return box;
+}
+
+let currentLevel = -1;
+function startLevel(i){
+  currentLevel = i; mistakes = 0;
+  window.scrollTo(0,0);
+  app.innerHTML = '';
+  const head = document.createElement('div');
+  head.className = 'stage-head';
+  head.innerHTML = `
+    <button class="btn blue" id="backBtn">🏝️ 地图</button>
+    <h2>${LEVELS[i].icon} 第${i+1}关 · ${LEVELS[i].name}</h2>
+    <button class="btn" id="spkBtn">🔊 读题</button>`;
+  app.appendChild(head);
+  const body = document.createElement('div');
+  body.id = 'lvbody';
+  app.appendChild(body);
+  head.querySelector('#backBtn').onclick = ()=>{ sClick(); renderMap(); };
+  head.querySelector('#spkBtn').onclick = ()=>{ sClick(); speak(); };
+  LEVELS[i].render(body);
+}
+
+/* ================= 地图 ================= */
+function renderMap(){
+  currentLevel = -1;
+  const st = store.stars;
+  const done = Object.keys(st).length;
+  app.innerHTML = `
+    <div class="map-title">
+      <h1>🧠 浅奥挑战 · 燃烧小脑瓜 🧠</h1>
+      <p>在原来12关的基础上全面升级！每道题都要多想一想哦～</p>
+    </div>
+    <div class="progress-wrap"><div class="progress-bar" style="width:${Math.round(done/LEVELS.length*100)}%"></div></div>
+    <div class="level-grid"></div>
+    <div id="trophy"></div>`;
+  refreshHeader();
+  const grid = app.querySelector('.level-grid');
+  LEVELS.forEach((lv,i)=>{
+    const s = st[i] || 0;
+    const card = document.createElement('div');
+    card.className = 'lv-card' + (s ? ' done' : '');
+    card.innerHTML = `<div class="ic">${lv.icon}</div><div class="nm">${lv.name}</div>
+      <div class="st">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div>`;
+    card.onclick = ()=>{ sClick(); startLevel(i); };
+    grid.appendChild(card);
+  });
+  if(done >= LEVELS.length){
+    app.querySelector('#trophy').innerHTML = `
+      <div class="qcard center" style="margin-top:18px;">
+        <div style="font-size:60px;">🏆</div>
+        <div style="font-size:24px;font-weight:800;color:#6a3ec9;">浅奥挑战全部通关！你集齐了 ${totalStars()} 颗星星！</div>
+        <div style="color:#777;margin-top:6px;">小小数学家，未来的奥数冠军！</div>
+      </div>`;
+  }
+}
+
+/* ================= 各关卡 ================= */
+const LEVELS = [];
+
+/* ---------- 第1关 数字小火车·规律版 ---------- */
+LEVELS.push({
+  icon: '🚂', name: '规律小火车',
+  render(body){
+    speakText = '规律小火车。第一列火车：二，四，几，八，十，几，十四，几，十八，二十。第二列火车：一，二，四，七，十一，几。想一想数字之间的秘密！';
+    const trains = [
+      { seq: [2,4,null,8,10,null,14,null,18,20], ans: [6,12,16], tiles: [6,12,16,7,11,15],
+        hint: '💡 每次多 2：2、4、6、8……' },
+      { seq: [1,2,4,7,11,null], ans: [16], tiles: [16,14,15,18],
+        hint: '💡 差越来越多：+1、+2、+3、+4，所以 11+5=16！' },
+    ];
+    let ti = 0, idx = 0;
+    function draw(){
+      const T = trains[ti];
+      idx = 0;
+      body.innerHTML = `
+        <div class="qcard">
+          <div class="qt"><span class="aotag">浅奥</span>🚂 第 ${ti+1} / ${trains.length} 列火车：找出数字排列的秘密，补上缺少的车厢！</div>
+          <div class="train-row" id="train"><div class="engine">🚂</div></div>
+          <div id="tilebox"></div>
+        </div>`;
+      const train = body.querySelector('#train');
+      const cars = [];
+      T.seq.forEach(v=>{
+        const c = document.createElement('div');
+        if(v === null){ c.className = 'car blank'; c.textContent = '?'; }
+        else { c.className = 'car'; c.textContent = v; c.style.background = ['#7e57c2','#26a69a','#ef5350','#ffa726','#5c6bc0','#8d6e63'][v % 6]; }
+        train.appendChild(c); cars.push(c);
+      });
+      const blanks = cars.map((c,i)=>({c,i})).filter(o=>T.seq[o.i]===null);
+      function markActive(){ blanks.forEach((o,k)=>o.c.classList.toggle('active', k===idx)); }
+      markActive();
+      body.querySelector('#tilebox').appendChild(makeTiles(T.tiles, (n,t)=>{
+        if(n === T.ans[idx]){
+          sPop(); t.classList.add('used');
+          const c = blanks[idx].c;
+          c.textContent = n; c.classList.remove('blank','active'); c.classList.add('pop');
+          c.style.background = '#66bb6a'; c.style.color = '#fff'; c.style.border = 'none';
+          idx++;
+          if(idx >= T.ans.length){
+            sRight(); toast(T.hint, 3000);
+            train.classList.add('train-go');
+            ti++;
+            if(ti < trains.length) setTimeout(draw, 2000);
+            else setTimeout(finish, 1400);
+          } else markActive();
+        } else wrong(t, ti===0 ? '看看相邻两节车厢差几？' : '看看相邻数字的差：1、2、3、4……下一个差几？');
+      }));
+    }
+    draw();
+  }
+});
+
+/* ---------- 第2关 数字谜小房子 ---------- */
+LEVELS.push({
+  icon: '🏠', name: '数字谜小房子',
+  render(body){
+    speakText = '数字谜小房子。一个两位数，十位上是1，个位上的数比十位多5，这个数是多少？用3和5两张数字卡片，能组成几个不同的两位数？最大的是几？';
+    body.innerHTML = `
+      <div class="qcard" id="q1">
+        <div class="qt"><span class="aotag">浅奥</span>数字谜语：一个两位数，十位上是 <b style="color:#e65100;">1</b>，个位上的数比十位 <b>多 5</b>。这个两位数是 <span class="slot active" id="a1">?</span></div>
+        <div class="sub center">💡 个位 = 1 + 5 = ？再和十位拼起来！</div>
+        <div id="t1"></div>
+      </div>
+      <div class="qcard" id="q2" style="display:none;">
+        <div class="qt"><span class="aotag">浅奥</span>用 <span class="slot" style="min-width:48px;height:48px;font-size:22px;">3</span> 和 <span class="slot" style="min-width:48px;height:48px;font-size:22px;">5</span> 两张卡片组两位数：<br>
+        ① 能组成 <span class="slot active" id="a2">?</span> 个不同的两位数（比如 35 和 53）<br>
+        ② 其中最大的是 <span class="slot" id="a3">?</span></div>
+        <div id="t2"></div>
+      </div>`;
+    body.querySelector('#t1').appendChild(makeTiles([16,15,61,14], (n,t)=>{
+      if(n===16){
+        sRight(); t.classList.add('used');
+        const a = body.querySelector('#a1'); a.textContent=16; a.classList.remove('active'); a.classList.add('filled','pop');
+        toast('个位是 1+5=6，所以是 16！');
+        setTimeout(()=>{ body.querySelector('#q2').style.display='block'; body.querySelector('#q2').scrollIntoView({behavior:'smooth'}); }, 900);
+      } else wrong(t, '个位比十位多5：1+5=6，所以个位是6');
+    }));
+    let phase = 0;
+    body.querySelector('#t2').appendChild(makeTiles([2,3,53,35], (n,t)=>{
+      if(phase===0){
+        if(n===2){ sPop(); t.classList.add('used'); const a=body.querySelector('#a2'); a.textContent=2; a.classList.remove('active'); a.classList.add('filled','pop'); body.querySelector('#a3').classList.add('active'); phase=1; }
+        else wrong(t, '3放十位是35，5放十位是53，一共几个？');
+      } else {
+        if(n===53){ sRight(); const a=body.querySelector('#a3'); a.textContent=53; a.classList.remove('active'); a.classList.add('filled','pop'); toast('5>3，把大数字放十位就最大！'); setTimeout(finish, 1100); }
+        else wrong(t, '想让两位数最大，十位要放大一点的数字哦');
+      }
+    }));
+  }
+});
+
+/* ---------- 第3关 邻居的秘密 ---------- */
+LEVELS.push({
+  icon: '🏘️', name: '邻居的秘密',
+  render(body){
+    speakText = '邻居的秘密。一个数的相邻数是十二和十四，这个数是几？两个相邻的数合起来是十五，它们分别是几和几？';
+    body.innerHTML = `
+      <div class="qcard" id="q1">
+        <div class="qt"><span class="aotag">浅奥</span>一个数的两个相邻数是 12 和 14，这个数是 <span class="slot active" id="a1">?</span></div>
+        <div class="center" style="font-size:56px;">🏠<span style="font-size:24px;font-weight:800;color:#5d4037;">12</span> 🏠<span style="font-size:24px;font-weight:800;color:#e65100;">?</span> 🏠<span style="font-size:24px;font-weight:800;color:#5d4037;">14</span></div>
+        <div id="t1"></div>
+      </div>
+      <div class="qcard" id="q2" style="display:none;">
+        <div class="qt"><span class="aotag">浅奥</span>两个<strong>相邻</strong>的数合起来是 15，它们是 <span class="slot active" id="a2">?</span> 和 <span class="slot" id="a3">?</span><div class="sub">💡 相邻的两个数，一个比另一个多 1。试试 7+8？</div></div>
+        <div id="t2"></div>
+      </div>`;
+    body.querySelector('#t1').appendChild(makeTiles([13,11,15,12], (n,t)=>{
+      if(n===13){
+        sRight(); t.classList.add('used');
+        const a = body.querySelector('#a1'); a.textContent=13; a.classList.remove('active'); a.classList.add('filled','pop');
+        setTimeout(()=>{ body.querySelector('#q2').style.display='block'; body.querySelector('#q2').scrollIntoView({behavior:'smooth'}); }, 900);
+      } else wrong(t, '12 和 14 中间夹着的数是几？');
+    }));
+    let got = [];
+    body.querySelector('#t2').appendChild(makeTiles([7,8,6,9], (n,t)=>{
+      if(n===7 || n===8){
+        if(got.includes(n)) return;
+        sPop(); t.classList.add('used'); got.push(n);
+        const a = body.querySelector(got.length===1 ? '#a2' : '#a3');
+        a.textContent = n; a.classList.remove('active'); a.classList.add('filled','pop');
+        if(got.length===2){ sRight(); toast('7+8=15，而且 7 和 8 正好相邻！🎉'); setTimeout(finish, 1100); }
+      } else wrong(t, '15 的一半是7.5，试试它两边的整数：7 和 8');
+    }));
+  }
+});
+
+/* ---------- 第4关 计数器变身 ---------- */
+LEVELS.push({
+  icon: '🧮', name: '计数器变身',
+  render(body){
+    speakText = '计数器变身。计数器上现在是十四。如果把个位的两颗珠子拨走，变成多少？再在十位上拨上一颗珠子，又变成多少？';
+    body.innerHTML = `
+      <div class="qcard">
+        <div class="qt"><span class="aotag">浅奥</span>计数器上现在是 <b style="color:#e65100;">14</b>。👉 点掉个位上的 <b>2</b> 颗珠子，它会变成多少？</div>
+        <div class="abacus">
+          <div class="rod-col"><div class="rod" id="rodTen"><div class="bead"></div></div><div class="rod-base"></div><div class="rod-label">十位</div></div>
+          <div class="rod-col"><div class="rod" id="rodOne">${'<div class="bead"></div>'.repeat(4)}</div><div class="rod-base"></div><div class="rod-label">个位</div></div>
+        </div>
+        <div class="center" style="font-size:22px;font-weight:800;color:#4a148c;">现在是：<span id="nowNum">14</span></div>
+        <div id="t1"></div>
+      </div>
+      <div class="qcard" id="q2" style="display:none;">
+        <div class="qt"><span class="aotag">浅奥</span>接着，在<strong>十位</strong>上再拨上 1 颗珠子 👉 <button class="btn purple" id="addTen">➕ 十位加1颗</button>，现在变成多少？</div>
+        <div id="t2"></div>
+      </div>`;
+    let removed = 0, now = 14;
+    const beads = body.querySelectorAll('#rodOne .bead');
+    beads.forEach((b,i)=>{
+      if(i < 2) return; // 只让点上面的2颗
+      b.style.opacity = .45; b.style.pointerEvents = 'none';
+    });
+    for(let i=0;i<2;i++){
+      beads[i].onclick = ()=>{
+        if(beads[i].classList.contains('off')) return;
+        beads[i].classList.add('off'); sPop(); removed++; now--;
+        body.querySelector('#nowNum').textContent = now;
+        if(removed===2) toast('拨走2颗啦！现在个位剩2颗，这个数是多少？');
+      };
+    }
+    body.querySelector('#t1').appendChild(makeTiles([12,10,13,2], (n,t)=>{
+      if(removed < 2){ wrong(t, '先点掉个位上的2颗珠子再回答！'); return; }
+      if(n===12){
+        sRight(); t.classList.add('used');
+        body.querySelector('#q2').style.display='block';
+        body.querySelector('#q2').scrollIntoView({behavior:'smooth'});
+      } else wrong(t, '个位拨走2颗，4-2=2，所以是12');
+    }));
+    let added = false;
+    body.querySelector('#addTen').onclick = ()=>{
+      if(added) return; added = true; sPop();
+      const rod = body.querySelector('#rodTen');
+      const nb = document.createElement('div'); nb.className = 'bead pop';
+      rod.appendChild(nb); now += 10;
+      body.querySelector('#nowNum').textContent = now;
+    };
+    body.querySelector('#t2').appendChild(makeTiles([22,13,32,21], (n,t)=>{
+      if(!added){ wrong(t, '先点按钮，在十位上加1颗珠子！'); return; }
+      if(n===22){ sRight(); toast('十位多1颗就是多10：12+10=22！'); setTimeout(finish, 1100); }
+      else wrong(t, '十位加1颗表示多1个十，12+10=?');
+    }));
+  }
+});
+
+/* ---------- 第5关 图形计数王 ---------- */
+LEVELS.push({
+  icon: '📐', name: '图形计数王',
+  render(body){
+    speakText = '图形计数王。田字格里一共有几个正方形？大三角形里一共有几个三角形？直线上四个点，一共有几条线段？仔细数，别漏掉大个的！';
+    body.innerHTML = `
+      <div class="qcard">
+        <div class="qt"><span class="aotag">浅奥</span>① 田字格里一共有几个正方形？<div class="sub">💡 别忘了由4个小格组成的那个大正方形！</div></div>
+        <div class="center">
+          <svg width="220" height="220" viewBox="0 0 220 220">
+            <rect x="20" y="20" width="180" height="180" fill="#fff" stroke="#37474f" stroke-width="5"/>
+            <line x1="110" y1="20" x2="110" y2="200" stroke="#37474f" stroke-width="5"/>
+            <line x1="20" y1="110" x2="200" y2="110" stroke="#37474f" stroke-width="5"/>
+          </svg>
+        </div>
+        <div id="t1"></div>
+      </div>
+      <div class="qcard">
+        <div class="qt"><span class="aotag">浅奥</span>② 图中一共有几个三角形？<div class="sub">💡 2个小的 + 1个大的</div></div>
+        <div class="center">
+          <svg width="260" height="180" viewBox="0 0 260 180">
+            <polygon points="130,15 20,165 240,165" fill="#fff" stroke="#37474f" stroke-width="5"/>
+            <line x1="130" y1="15" x2="130" y2="165" stroke="#37474f" stroke-width="5"/>
+          </svg>
+        </div>
+        <div id="t2"></div>
+      </div>
+      <div class="qcard">
+        <div class="qt"><span class="aotag">浅奥</span>③ 直线上有 4 个点，一共有几条线段？<div class="sub">💡 AB、AC、AD、BC、BD、CD……按顺序数不遗漏！</div></div>
+        <div class="center">
+          <svg width="420" height="90" viewBox="0 0 420 90">
+            <line x1="30" y1="45" x2="390" y2="45" stroke="#37474f" stroke-width="5"/>
+            <circle cx="30" cy="45" r="10" fill="#e53935"/><text x="22" y="20" font-size="20" font-weight="bold">A</text>
+            <circle cx="150" cy="45" r="10" fill="#fb8c00"/><text x="142" y="20" font-size="20" font-weight="bold">B</text>
+            <circle cx="270" cy="45" r="10" fill="#43a047"/><text x="262" y="20" font-size="20" font-weight="bold">C</text>
+            <circle cx="390" cy="45" r="10" fill="#1e88e5"/><text x="382" y="20" font-size="20" font-weight="bold">D</text>
+          </svg>
+        </div>
+        <div id="t3"></div>
+      </div>`;
+    let done = 0; const need = 3;
+    body.querySelector('#t1').appendChild(makeTiles([5,4,6,8], (n,t)=>{
+      if(n===5){ sRight(); t.classList.add('used'); toast('4个小正方形 + 1个大正方形 = 5个！'); if(++done===need) setTimeout(finish,900); }
+      else wrong(t, '4个小的，还有1个大的，别漏啦！');
+    }));
+    body.querySelector('#t2').appendChild(makeTiles([3,2,4,5], (n,t)=>{
+      if(n===3){ sRight(); t.classList.add('used'); toast('2个小三角形 + 1个大三角形 = 3个！'); if(++done===need) setTimeout(finish,900); }
+      else wrong(t, '左右2个小的，合起来还是1个大的');
+    }));
+    body.querySelector('#t3').appendChild(makeTiles([6,4,5,10], (n,t)=>{
+      if(n===6){ sRight(); t.classList.add('used'); toast('3+2+1=6 条线段！'); if(++done===need) setTimeout(finish,900); }
+      else wrong(t, '从A出发3条，从B出发2条，从C出发1条：3+2+1=?');
+    }));
+  }
+});
+
+/* ---------- 第6关 规律大侦探·进阶 ---------- */
+LEVELS.push({
+  icon: '🔍', name: '规律大侦探',
+  render(body){
+    speakText = '规律大侦探。第一题：一、二、四、七、十一，接下来是几？第二题：一、一、二、三、五，接下来是几？第三题：三角、三角、圆、三角、三角、圆，接下来是什么图形？';
+    const qs = [
+      { kind:'num', seq: [1,2,4,7,11], ans: 16, opts: [16,12,14,15],
+        hint: '💡 差依次是 +1、+2、+3、+4，所以 11+5=16！' },
+      { kind:'num', seq: [1,1,2,3,5], ans: 8, opts: [8,6,7,9],
+        hint: '💡 兔子数列：后一个数 = 前两个数相加，3+5=8！' },
+      { kind:'shape', seq: ['🔺','🔺','⚪','🔺','🔺','⚪'], ans: '🔺', opts: ['🔺','⚪','🟦'],
+        hint: '💡 两个三角一个圆循环，所以圆后面又是三角！' },
+    ];
+    let q = 0;
+    function draw(){
+      const cfg = qs[q];
+      body.innerHTML = `
+        <div class="qcard center">
+          <div class="qt"><span class="aotag">浅奥</span>第 ${q+1} / ${qs.length} 题：找规律，接下来是什么？</div>
+          <div class="pat-row">
+            ${cfg.seq.map(v=>`<span class="pat-num">${v}</span>`).join('<span style="color:#bbb;">→</span>')}
+            <span style="color:#bbb;">→</span><span class="pat-num blank">?</span>
+          </div>
+          <div id="tb"></div>
+        </div>`;
+      body.querySelector('#tb').appendChild(makeTiles(cfg.opts, (n,t)=>{
+        if(n===cfg.ans){
+          sRight(); t.classList.add('used');
+          body.querySelector('.pat-num.blank').textContent = cfg.ans;
+          body.querySelector('.pat-num.blank').classList.remove('blank');
+          toast(cfg.hint, 2800);
+          q++;
+          if(q < qs.length) setTimeout(draw, 2200);
+          else setTimeout(finish, 1800);
+        } else {
+          wrong(t, q===0 ? '看看相邻两个数差几：1、2、3、4……' : q===1 ? '试试把前两个数加起来！' : '图形是几个一组在循环？');
+        }
+      }));
+    }
+    draw();
+  }
+});
+
+/* ---------- 第7关 鳄鱼比大小·不计算 ---------- */
+LEVELS.push({
+  icon: '🐊', name: '神算鳄鱼',
+  render(body){
+    speakText = '神算鳄鱼。这次不用算！想一想：五角星加七和五角星加九，谁大？十六减五角星和十四减五角星，谁大？九加八和八加九呢？';
+    const qs = [
+      {l:'★ + 7',  r:'★ + 9',  ans:'<', why:'都是同一个★，加的数越大，得数越大！7 < 9，所以左边小。'},
+      {l:'16 - ★', r:'14 - ★', ans:'>', why:'都减去同一个★，被减数越大，剩下的越多！16 > 14，所以左边大。'},
+      {l:'9 + 8',  r:'8 + 9',  ans:'=', why:'交换两个加数的位置，和不变！'},
+    ];
+    let i = 0;
+    function draw(){
+      const q = qs[i];
+      body.innerHTML = `
+        <div class="qcard center">
+          <div class="qt"><span class="aotag">浅奥</span>第 ${i+1} / ${qs.length} 题：<b>不用计算</b>，想一想谁大谁小！⭐ 代表同一个数哦</div>
+          <div class="vs-row">
+            <div class="fish-box">🐟 ${q.l}</div>
+            <div class="croc" id="croc">🐊</div>
+            <div class="fish-box">${q.r} 🐟</div>
+          </div>
+          <div class="eq mt">${q.l} <span class="slot" style="min-width:70px;" id="ansSlot">?</span> ${q.r}</div>
+          <div class="cmp-btns">
+            <div class="tile" data-v="&lt;">&lt;</div>
+            <div class="tile" data-v="=">=</div>
+            <div class="tile" data-v="&gt;">&gt;</div>
+          </div>
+        </div>`;
+      body.querySelectorAll('.cmp-btns .tile').forEach(t=>{
+        t.onclick = ()=>{
+          const v = t.dataset.v;
+          if(v === qs[i].ans){
+            sRight();
+            const slot = body.querySelector('#ansSlot');
+            slot.innerHTML = v; slot.classList.add('filled','pop');
+            const croc = body.querySelector('#croc');
+            if(qs[i].ans === '>') croc.classList.add('left');
+            else if(qs[i].ans === '<') croc.classList.add('right');
+            toast(qs[i].why, 3000);
+            i++;
+            if(i < qs.length) setTimeout(draw, 2400);
+            else setTimeout(finish, 1800);
+          } else wrong(t, '别急着算！观察两边有什么相同、什么不同');
+        };
+      });
+    }
+    draw();
+  }
+});
+
+/* ---------- 第8关 最大能填几 ---------- */
+LEVELS.push({
+  icon: '🏋️', name: '最大能填几',
+  render(body){
+    speakText = '最大能填几。括号加五小于十四，括号里最大能填几？十六减括号大于七，括号里最大能填几？';
+    const qs = [
+      { html: '( ? ) + 5 ＜ 14', ans: 8, hint: '💡 8+5=13 < 14 ✔，如果填9，9+5=14 就不小于14了！', why: '想：( )+5 要比14小，最大是13，所以填 8' },
+      { html: '16 - ( ? ) ＞ 7', ans: 8, hint: '💡 16-8=8 > 7 ✔，如果填9，16-9=7 就不大于7了！', why: '想：16-( ) 要比7大，最小是8，所以填 8' },
+    ];
+    let i = 0;
+    function draw(){
+      const q = qs[i];
+      body.innerHTML = `
+        <div class="qcard center">
+          <div class="qt"><span class="aotag">浅奥</span>第 ${i+1} / ${qs.length} 题：括号里<strong>最大</strong>能填几？</div>
+          <div class="eq" style="font-size:42px;">${q.html}</div>
+          <div class="sub mt">${q.why}</div>
+          <div class="pad-mount"></div>
+        </div>`;
+      body.querySelector('.pad-mount').appendChild(makePad(2, v=>{
+        if(v === q.ans){
+          sRight(); toast(q.hint, 3200);
+          i++;
+          if(i < qs.length) setTimeout(draw, 2400);
+          else setTimeout(finish, 1800);
+        } else if(v > q.ans){
+          wrong(null, '太大了！填进去试试看，不等式还成立吗？');
+        } else {
+          wrong(null, '这个数可以，但不是「最大」的哦，再往上试试！');
+        }
+      }));
+    }
+    draw();
+  }
+});
+
+/* ---------- 第9关 浅奥应用题 ---------- */
+LEVELS.push({
+  icon: '🌳', name: '应用题智多星',
+  render(body){
+    speakText = '应用题智多星。小明排队，前面有六人，后面有七人，这一队一共有多少人？一根彩带剪四次，变成几段？小红有八支铅笔，小兰有四支，小红给小兰几支，两人就一样多？';
+    /* --- 题1：排队问题 --- */
+    function q1(){
+      body.innerHTML = `
+        <div class="qcard">
+          <div class="qt"><span class="aotag">浅奥</span>小明排队买冰淇淋🍦，他<strong>前面有 6 人</strong>，<strong>后面有 7 人</strong>。这一队一共有多少人？<div class="sub">💡 前面6人 + 后面7人 + 小明自己！</div></div>
+          <div class="kids-row" id="queue"></div>
+          <div id="padbox" class="center" style="display:none;"><div class="qt">一共有多少人？</div></div>
+        </div>`;
+      const q = body.querySelector('#queue');
+      for(let k=0;k<6;k++) q.insertAdjacentHTML('beforeend','<span>🧍</span>');
+      q.insertAdjacentHTML('beforeend','<span class="me">🧒</span>');
+      for(let k=0;k<7;k++) q.insertAdjacentHTML('beforeend','<span>🧍</span>');
+      q.insertAdjacentHTML('beforeend','<div style="width:100%;text-align:center;font-weight:800;color:#6a3ec9;">👆 中间发光的是小明</div>');
+      setTimeout(()=>{
+        const pb = body.querySelector('#padbox');
+        pb.style.display = 'block';
+        pb.appendChild(makePad(2, v=>{
+          if(v === 14){ sRight(); toast('算式：6 + 7 + 1 = 14（人），别忘了小明自己！✅', 2800); setTimeout(q2, 2400); }
+          else wrong(pb, '6+7=13，还差谁？小明自己也要算进去哦！');
+        }));
+        pb.scrollIntoView({behavior:'smooth'});
+      }, 1200);
+    }
+    /* --- 题2：剪彩带 --- */
+    function q2(){
+      body.innerHTML = `
+        <div class="qcard center">
+          <div class="qt"><span class="aotag">浅奥</span>一根彩带，剪了 <b style="color:#e65100;">4</b> 次，变成了几段？<div class="sub">👉 点按钮剪一剪，数一数段数！</div></div>
+          <div style="position:relative;max-width:720px;margin:0 auto;">
+            <div class="ribbon" id="ribbon" style="margin:14px 0;">${'<div class="seg"></div>'.repeat(1)}</div>
+            <div id="cuts" style="position:absolute;inset:0;pointer-events:none;"></div>
+          </div>
+          <div class="mt"><button class="btn" id="cutBtn">✂️ 剪一刀（已剪 <b id="cutCnt">0</b> 次）</button></div>
+          <div id="padbox" class="center mt" style="display:none;"><div class="qt">剪4次，变成几段？</div></div>
+        </div>`;
+      let cuts = 0;
+      body.querySelector('#cutBtn').onclick = e=>{
+        if(cuts >= 4) return;
+        cuts++; sPop();
+        const rib = body.querySelector('#ribbon');
+        const line = document.createElement('div');
+        line.className = 'cutline';
+        line.style.left = (cuts * 20) + '%';
+        body.querySelector('#cuts').appendChild(line);
+        body.querySelector('#cutCnt').textContent = cuts;
+        if(cuts === 4){
+          e.target.disabled = true; e.target.style.opacity = .4;
+          sRight();
+          const pb = body.querySelector('#padbox');
+          pb.style.display = 'block';
+          pb.appendChild(makePad(2, v=>{
+            if(v === 5){ sRight(); toast('剪的次数 + 1 = 段数！4 + 1 = 5（段）✅', 2800); setTimeout(q3, 2400); }
+            else wrong(pb, '数一数：4条剪口把彩带分成了几段？段数 = 次数+1');
+          }));
+        }
+      };
+    }
+    /* --- 题3：移多补少 --- */
+    function q3(){
+      body.innerHTML = `
+        <div class="qcard">
+          <div class="qt"><span class="aotag">浅奥</span>小红有 <b style="color:#e65100;">8</b> 支铅笔，小兰有 <b style="color:#e65100;">4</b> 支。小红给小兰几支，两人就一样多了？<div class="sub">👉 点击小红多余的铅笔，送给小兰，送到两人一样多为止！</div></div>
+          <div class="teams">
+            <div class="team"><h3>👧 小红</h3><div class="cnt" id="c1">8 支</div><div class="pencil-row" id="p1"></div></div>
+            <div class="team"><h3>👦 小兰</h3><div class="cnt" id="c2">4 支</div><div class="pencil-row" id="p2"></div></div>
+          </div>
+          <div id="padbox" class="center mt" style="display:none;"><div class="qt">小红给了小兰几支？</div></div>
+        </div>`;
+      let a = 8, b = 4, gave = 0;
+      function drawPencils(){
+        const p1 = body.querySelector('#p1'), p2 = body.querySelector('#p2');
+        p1.innerHTML = ''; p2.innerHTML = '';
+        body.querySelector('#c1').textContent = a + ' 支';
+        body.querySelector('#c2').textContent = b + ' 支';
+        for(let k=0;k<a;k++){
+          const p = document.createElement('span');
+          p.className = 'pencil'; p.textContent = '✏️';
+          p.onclick = ()=>{
+            if(a <= b) { toast('已经一样多啦！'); return; }
+            p.classList.add('moving'); sPop();
+            setTimeout(()=>{ a--; b++; gave++; drawPencils();
+              if(a === b){
+                sRight(); toast('一样多了！那小红给了几支呢？');
+                const pb = body.querySelector('#padbox');
+                pb.style.display = 'block';
+                pb.appendChild(makePad(2, v=>{
+                  if(v === 2){ sRight(); toast('8-4=4，多出的4支一人一半：给2支！✅', 3000); setTimeout(finish, 2200); }
+                  else wrong(pb, '小红比小兰多4支，给一半就够啦');
+                }));
+                pb.scrollIntoView({behavior:'smooth'});
+              }
+            }, 500);
+          };
+          p1.appendChild(p);
+        }
+        for(let k=0;k<b;k++){
+          const p = document.createElement('span');
+          p.className = 'pencil'; p.textContent = '✏️'; p.style.pointerEvents = 'none'; p.style.opacity = .85;
+          p2.appendChild(p);
+        }
+      }
+      drawPencils();
+    }
+    q1();
+  }
+});
+
+/* ---------- 第10关 等式天平 ---------- */
+LEVELS.push({
+  icon: '⚖️', name: '等式天平',
+  render(body){
+    speakText = '等式天平。八加几等于十四减几？几加几等于十六？六加几等于九加四？让天平两边一样重！';
+    const qs = [
+      { pre: '8 + ', post: ' = 14 - ', ans: 3, sameSlot: false,
+        hint: '💡 8+3=11，14-3=11，两边都是11，平衡！', guide: '两个空填同一个数，左右要相等' },
+      { pre: '', post: ' + ', ans: 8, sameSlot: true, tail: ' = 16',
+        hint: '💡 两个相同的数合起来是16，8+8=16！', guide: '两个空填同一个数' },
+      { pre: '6 + ', post: '', ans: 7, sameSlot: false, tail: ' = 9 + 4',
+        hint: '💡 右边 9+4=13，左边 6+?=13，填 7！', guide: '先算出右边等于几' },
+    ];
+    let i = 0;
+    function draw(){
+      const q = qs[i];
+      const slots = q.sameSlot ? 2 : (q.post.includes('=') ? (q.pre.includes('+') && q.post.includes('-') ? 2 : 1) : 1);
+      body.innerHTML = `
+        <div class="qcard center">
+          <div class="qt"><span class="aotag">浅奥</span>第 ${i+1} / ${qs.length} 题：让天平两边一样重！⚖️<div class="sub">💡 ${q.guide}</div></div>
+          <div class="eq" id="eqrow" style="font-size:38px;"></div>
+          <div class="pad-mount"></div>
+        </div>`;
+      const row = body.querySelector('#eqrow');
+      const slotEls = [];
+      row.innerHTML = q.pre;
+      if(q.sameSlot){
+        for(let k=0;k<2;k++){
+          const s = document.createElement('span'); s.className='slot'; s.textContent='?';
+          row.appendChild(s); slotEls.push(s);
+          if(k===0) row.insertAdjacentHTML('beforeend',' + ');
+        }
+        row.insertAdjacentHTML('beforeend', q.tail);
+      } else if(slots === 2){
+        const s1 = document.createElement('span'); s1.className='slot'; s1.textContent='?';
+        row.appendChild(s1); slotEls.push(s1);
+        row.insertAdjacentHTML('beforeend', q.post);
+        const s2 = document.createElement('span'); s2.className='slot'; s2.textContent='?';
+        row.appendChild(s2); slotEls.push(s2);
+      } else {
+        const s = document.createElement('span'); s.className='slot'; s.textContent='?';
+        row.appendChild(s); slotEls.push(s);
+        if(q.tail) row.insertAdjacentHTML('beforeend', q.tail);
+      }
+      let active = slotEls[0]; active.classList.add('active');
+      slotEls.forEach(s=>s.onclick = ()=>{ sClick(); slotEls.forEach(x=>x.classList.remove('active')); s.classList.add('active'); active = s; });
+      body.querySelector('.pad-mount').appendChild(makePad(2, v=>{
+        active.textContent = v; active.classList.add('filled','pop'); sPop();
+        const next = slotEls.find(s=>s.textContent==='?');
+        slotEls.forEach(x=>x.classList.remove('active'));
+        if(next){ next.classList.add('active'); active = next; return; }
+        const vals = slotEls.map(s=>Number(s.textContent));
+        const ok = q.sameSlot ? (vals[0]===q.ans && vals[1]===q.ans)
+                 : slots===2 ? (vals[0]===q.ans && vals[1]===q.ans)
+                 : vals[0]===q.ans;
+        if(ok){
+          sRight(); toast(q.hint, 3200);
+          i++;
+          if(i < qs.length) setTimeout(draw, 2400);
+          else setTimeout(finish, 1800);
+        } else {
+          wrong(row, q.sameSlot ? '两个空要填一样的数，而且加起来等于16' : '算一算两边，要相等才行哦');
+          slotEls.forEach(s=>{ s.textContent='?'; s.classList.remove('filled'); });
+          active = slotEls[0]; active.classList.add('active');
+        }
+      }));
+    }
+    draw();
+  }
+});
+
+/* ---------- 第11关 甲骨文卡片·进阶 ---------- */
+LEVELS.push({
+  icon: '🀄', name: '卡片逻辑王',
+  render(body){
+    speakText = '卡片逻辑王。从右边数，八排第几？三和七之间隔着几张卡片？拿走五左边的所有卡片，还剩几张？';
+    const chars = ['一','二','三','四','五','六','七','八','九','十'];
+    let q = 0;
+    function drawCards(){
+      return `<div class="cards">${chars.map((c,i)=>`
+        <div class="jk-card" data-i="${i}">${c}</div>`).join('')}</div>`;
+    }
+    const qs = [
+      { t: '从<strong>右</strong>边数，「八」排第几？', type:'tiles', opts: [3,8,2,7], ans: 3,
+        mark: i=>i===7, why: '从右数：十(1)、九(2)、八(3)！' },
+      { t: '「三」和「七」<strong>之间</strong>隔着几张卡片？', type:'tiles', opts: [3,4,2,5], ans: 3,
+        mark: i=>i===2||i===6, why: '三和七之间是：四、五、六，共 3 张！（不算三和七自己）' },
+      { t: '拿走「五」左边的所有卡片，还剩几张？', type:'take', ans: 6,
+        why: '五、六、七、八、九、十，还剩 6 张！' },
+    ];
+    function draw(){
+      const cfg = qs[q];
+      body.innerHTML = `
+        <div class="qcard center">
+          <div class="qt"><span class="aotag">浅奥</span>第 ${q+1} / ${qs.length} 题：${cfg.t}</div>
+          ${drawCards()}
+          <div id="ansbox"></div>
+        </div>`;
+      if(cfg.mark){
+        body.querySelectorAll('.jk-card').forEach(c=>{
+          if(cfg.mark(Number(c.dataset.i))) c.style.borderColor = '#e53935';
+        });
+      }
+      if(cfg.type === 'tiles'){
+        body.querySelector('#ansbox').appendChild(makeTiles(cfg.opts, (n,t)=>{
+          if(n===cfg.ans){ sRight(); t.classList.add('used'); toast(cfg.why, 3000); next(); }
+          else wrong(t, '伸出手指，对着卡片数一数！注意方向哦');
+        }));
+      } else {
+        body.querySelector('#ansbox').innerHTML = `<button class="btn purple" id="takeBtn">🫳 拿走「五」左边的卡片</button><div id="tb2"></div>`;
+        body.querySelector('#takeBtn').onclick = e=>{
+          e.target.disabled = true; e.target.style.opacity = .4;
+          body.querySelectorAll('.jk-card').forEach(c=>{
+            if(Number(c.dataset.i) < 4) c.classList.add('gone');
+          });
+          sPop();
+          setTimeout(()=>{
+            body.querySelector('#tb2').appendChild(makeTiles([6,4,5,7], (n,t)=>{
+              if(n===cfg.ans){ sRight(); toast(cfg.why, 3000); next(); }
+              else wrong(t, '数一数桌上剩下的卡片！');
+            }));
+          }, 700);
+        };
+      }
+    }
+    function next(){
+      q++;
+      if(q < qs.length) setTimeout(draw, 2200);
+      else setTimeout(finish, 1800);
+    }
+    draw();
+  }
+});
+
+/* ---------- 第12关 移多补少大挑战 ---------- */
+LEVELS.push({
+  icon: '⚽', name: '移多补少大挑战',
+  render(body){
+    speakText = '移多补少大挑战。游戏一队有十三人，二队有十七人。从二队调几个人去一队，两队人数就一样多了？点一点队员试试！';
+    const kids = ['👦','👧','🧒','👦🏻','👧🏻','🧒🏻'];
+    const rndKid = ()=>kids[Math.floor(Math.random()*kids.length)];
+    let t1 = 13, t2 = 17;
+    function draw(){
+      body.innerHTML = `
+        <div class="qcard">
+          <div class="qt"><span class="aotag">浅奥</span>一队有 <b style="color:#e65100;">13</b> 人，二队有 <b style="color:#e65100;">17</b> 人。从二队调几个人去一队，两队就一样多？<div class="sub">👉 点一点二队的队员，把他调到一队；调到两队一样多就成功！（点一队的队员可以调回来）</div></div>
+          <div class="teams">
+            <div class="team"><h3>🔴 一队</h3><div class="cnt">${t1} 人</div><div class="kids" id="k1"></div></div>
+            <div class="team"><h3>🔵 二队</h3><div class="cnt">${t2} 人</div><div class="kids" id="k2"></div></div>
+          </div>
+          <div id="padbox" class="center mt" style="display:none;"><div class="qt">从二队调了几人去一队？</div></div>
+        </div>`;
+      const k1 = body.querySelector('#k1'), k2 = body.querySelector('#k2');
+      for(let k=0;k<t1;k++){
+        const s = document.createElement('span');
+        s.textContent = rndKid();
+        s.onclick = ()=>{ if(t1<=13) return; t1--; t2++; sPop(); draw(); };
+        k1.appendChild(s);
+      }
+      for(let k=0;k<t2;k++){
+        const s = document.createElement('span');
+        s.textContent = rndKid();
+        s.onclick = ()=>{
+          t2--; t1++; sPop(); draw();
+          if(t1 === t2){
+            sRight(); toast('两队一样多啦！都是 15 人！');
+            setTimeout(()=>{
+              const pb = body.querySelector('#padbox');
+              if(!pb) return;
+              pb.style.display = 'block';
+              pb.appendChild(makePad(2, v=>{
+                if(v === 2){ sRight(); toast('二队多4人，多分出来的要一人一半：调2人！✅', 3200); setTimeout(finish, 2200); }
+                else wrong(pb, '17-13=4，多4人，调一半就是2人');
+              }));
+              pb.scrollIntoView({behavior:'smooth'});
+            }, 400);
+          }
+        };
+        k2.appendChild(s);
+      }
+    }
+    draw();
+  }
+});
+
+/* ================= 启动 ================= */
+renderMap();
+</script>
+</body>
+</html>
